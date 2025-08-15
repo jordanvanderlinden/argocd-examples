@@ -1,0 +1,78 @@
+{{- if .Values.karpenter.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: karpenter-{{ .Values.cluster_name }}
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  destination:
+    name: {{ .Values.destination_server_name }}
+    namespace: karpenter
+    server: {{ .Values.destination_server }}
+  sources:
+    - repoURL: 'public.ecr.aws/karpenter'
+      path: 'karpenter'
+      chart: 'karpenter'
+      targetRevision: {{ .Values.karpenter.version }}
+      helm:
+        releaseName: "karpenter"
+        skipCrds: true
+        valuesObject:
+          serviceAccount:
+            annotations:
+              eks.amazonaws.com/role-arn: {{ .Values.karpenter.sa_role_arn }}
+          settings:
+            clusterEndpoint: {{ .Values.cluster_endpoint }}
+            clusterName: {{ .Values.cluster_name }}
+            interruptionQueue: {{ .Values.karpenter.interruption_queue }}
+          controller:
+            resources:
+              requests:
+                cpu: 1
+                memory: 1Gi
+              limits:
+                cpu: 1
+                memory: 1Gi
+          webhook:
+            enabled: true
+            port: 8443
+  project: {{ .Values.project }}
+  syncPolicy:
+    automated: null
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: karpenter-crds-{{ .Values.cluster_name }}
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  destination:
+    name: {{ .Values.destination_server_name }}
+    namespace: karpenter
+    server: {{ .Values.destination_server }}
+  sources:
+    - repoURL: 'public.ecr.aws/karpenter'
+      path: 'karpenter-crd'
+      chart: 'karpenter-crd'
+      targetRevision: {{ .Values.karpenter.version }}
+      helm:
+        releaseName: "karpenter-crds"
+        valuesObject:
+          webhook:
+            enabled: true
+            port: 8443
+            serviceName: karpenter
+
+  project: {{ .Values.project }}
+  syncPolicy:
+    automated: null
+    syncOptions:
+      - CreateNamespace=true
+{{- end }}

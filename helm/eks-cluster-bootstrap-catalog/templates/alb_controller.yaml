@@ -1,0 +1,55 @@
+{{- if .Values.alb_controller.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller-{{ .Values.cluster_name }}
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  destination:
+    name: {{ .Values.destination_server_name }}
+    namespace: kube-system
+    server: {{ .Values.destination_server }}
+  sources:
+    - repoURL: "https://aws.github.io/eks-charts"
+      path: "aws-load-balancer-controller"
+      chart: "aws-load-balancer-controller"
+      targetRevision: {{ .Values.alb_controller.version }}
+      helm:
+        releaseName: "aws-load-balancer-controller"
+        valuesObject:
+          clusterName: {{ .Values.cluster_name }}
+          region: {{ .Values.region }}
+          vpcId: {{ .Values.vpc_id }}
+          serviceAccount:
+            create: true
+            name: aws-load-balancer-controller
+            annotations:
+              eks.amazonaws.com/role-arn: {{ .Values.alb_controller.sa_role_arn }}
+  ignoreDifferences:
+    - kind: Secret
+      name: aws-load-balancer-tls
+      jsonPointers:
+        - /data/ca.crt
+        - /data/tls.crt
+        - /data/tls.key
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      name: aws-load-balancer-webhook
+      jsonPointers:
+        - /webhooks/0/clientConfig/caBundle
+        - /webhooks/1/clientConfig/caBundle
+        - /webhooks/2/clientConfig/caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: aws-load-balancer-webhook
+      jsonPointers:
+        - /webhooks/0/clientConfig/caBundle
+        - /webhooks/1/clientConfig/caBundle
+        - /webhooks/2/clientConfig/caBundle
+  project: {{ .Values.project }}
+  syncPolicy:
+    automated: null
+{{- end }}

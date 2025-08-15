@@ -1,0 +1,31 @@
+{{- if .Values.app_template.enabled }} # Conditional check to see if the app should be created
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .Values.app_template.name }}-{{ .Values.cluster_name }} # The name of the app, a suffix is added to the name to avoid conflicts with multiple clusters
+  namespace: argocd # The namespace where the app will be deployed, should be argocd as the app is an argocd crd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io # This is a finalizer that is used to clean up the app when it is deleted
+spec:
+  destination:
+    name: {{ .Values.destination_server_name }} # The name of the destination server, this is the cluster where the app will be deployed, exclusive with server. Choose name or server to fill out.
+    namespace: {{ .Values.app_template.namespace }} # The namespace where the app will be deployed, this is the namespace where the app will be deployed
+    server: {{ .Values.destination_server }} # The server where the app will be deployed, this is the cluster where the app will be deployed, exclusive with name. Choose name or server to fill out.
+  sources:
+    - repoURL: "{{ .Values.app_template.repoURL }}" # Helm chart repository URL
+      path: "{{ .Values.app_template.path }}" # Path to the helm chart
+      chart: "{{ .Values.app_template.chart }}" # Name of the helm chart
+      targetRevision: {{ .Values.app_template.version }} # Version of the helm chart
+      helm:
+        releaseName: "{{ .Values.app_template.releaseName }}" # The name of the helm release. Typically affects the naming of resources created by the helm chart.
+        valuesObject:
+          # Values to be passed to the helm chart.
+          value_1: "value_1"
+          value_2: "value_2"
+  project: {{ .Values.project }} # The project where the app will be deployed, this is the project where the app will be deployed
+  syncPolicy:
+    automated: {{ default null .Values.app_template.automated_sync }} # Whether to automatically sync the app. Null means manual sync.
+    syncOptions:
+      - CreateNamespace=true
+{{- end }}

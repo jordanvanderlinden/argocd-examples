@@ -1,0 +1,31 @@
+# Cluster-wide values, shared between all apps
+cluster_name: "" # The name of the cluster in AWS.
+cluster_endpoint: "" # The AWS endpoint of the cluster.
+destination_server: "" # This is the cluster, defined in argocd, where the app will be deployed, exclusive with name. Choose name or server to fill out.
+destination_server_name: "" # This is the name of the cluster, defined in argocd, where the app will be deployed, exclusive with server. Choose name or server to fill out.
+project: "default" # The argocd project where the app will be deployed.
+region: "" # The AWSregion of the cluster.
+vpc_id: "" # The VPC ID of the cluster.
+
+# App-specific values, by default all apps are disabled.
+alb_controller:
+  enabled: false
+  version: "1.13.4"
+  sa_role_arn: ""
+
+karpenter:
+  enabled: false
+  version: 1.6.1
+  sa_role_arn: ""
+  interruption_queue: ""
+  karpenter_node_role_name: ""
+
+app_template:
+  enabled: false
+  version: "1.0.0"
+  repoURL: ""
+  path: ""
+  chart: ""
+  releaseName: ""
+  namespace: ""
+  automated_sync: null
